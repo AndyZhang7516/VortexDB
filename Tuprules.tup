@@ -1,0 +1,99 @@
+#RELEASE_FLAG = debug
+RELEASE_FLAG = release
+
+OBJ_PATH = obj
+
+#CC = g++
+CC = g++-13
+#CC = clang++
+
+#CFLAGS += -std=c++1z
+CFLAGS += -std=c++2a
+
+#enable c++17 over-aligned new support
+CFLAGS += -faligned-new
+
+ifeq ($(CC),clang++)
+    CFLAGS += -Wreturn-stack-address
+    CFLAGS += -Wunknown-warning-option
+    CFLAGS += -Wno-inconsistent-missing-override
+    CFLAGS += -Wno-mismatched-tags
+    CFLAGS += -Wno-non-pod-varargs
+    CFLAGS += -Wno-return-type-c-linkage
+    CFLAGS += -Wno-overloaded-virtual
+    CFLAGS += -Wno-unused-private-field
+    CFLAGS += -Wno-null-conversion
+    CFLAGS += -Wno-pragma-once-outside-header
+else
+    CFLAGS += -Wno-unused-but-set-variable
+    CFLAGS += -Wreturn-local-addr
+endif
+
+ifeq ($(RELEASE_FLAG),debug)
+    CFLAGS += -g
+endif
+ifeq ($(RELEASE_FLAG),release)
+    CFLAGS += -O3
+    CFLAGS += -DNDEBUG
+endif
+
+CFLAGS += -Wall
+CFLAGS += -Wextra
+CFLAGS += -Wno-deprecated
+CFLAGS += -Wno-nonnull
+#CFLAGS += -Wfloat-equal
+#CFLAGS += -Wconversion
+#CFLAGS += -Wsign-conversion
+
+CFLAGS += -Wno-unused-parameter
+CFLAGS += -Wno-ignored-qualifiers
+CFLAGS += -Wno-unused-variable
+CFLAGS += -Wno-deprecated-declarations
+
+CFLAGS += -Werror=return-type
+CFLAGS += -fno-strict-aliasing
+CFLAGS += -Wno-uninitialized
+CFLAGS += -Wno-unused-function
+#CFLAGS += -Werror=extra
+#CFLAGS += -Werror
+
+USE_SANITIZERS = true
+USE_MEMORY_TRACKER = true
+
+ifeq ($(RELEASE_FLAG),release)
+    USE_SANITIZERS = false
+    USE_MEMORY_TRACKER = false
+endif
+
+#MALLOC_TYPE: TCMALLOC/JEMALLOC
+MALLOC_TYPE=JEMALLOC
+ifeq ($(MALLOC_TYPE),JEMALLOC)
+    CFLAGS += -DUSE_JEMALLOC
+endif
+#ifeq ($(USE_SANITIZERS),false)
+#    MALLOC_TYPE=JEMALLOC
+#endif
+
+#MALLOC_TYPE=NONE
+
+ifeq (($USE_MEMORY_TRACKER), true)
+    CFLAGS += -DMEMORY_TRACKER=1
+endif
+
+ifeq ($(USE_SANITIZERS),true)
+    CFLAGS += -DADDRESS_SANITIZER
+    CFLAGS += -fno-omit-frame-pointer
+    CFLAGS += -fsanitize=address
+    #CFLAGS += -fsanitize=thread
+    #CFLAGS += -fsanitize=leak
+    #CFLAGS += -fsanitize=undefined
+else
+    ifeq ($(MALLOC_TYPE),TCMALLOC)
+        CFLAGS += -fno-omit-frame-pointer
+        CFLAGS += -fno-builtin-malloc
+        CFLAGS += -fno-builtin-calloc
+        CFLAGS += -fno-builtin-realloc
+        CFLAGS += -fno-builtin-free
+        CFLAGS += -DUSING_TCMALLOC
+    endif
+endif
